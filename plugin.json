@@ -1,0 +1,46 @@
+{
+  "name": "Goldz",
+  "manufacturer": "GreasyCratez",
+  "version": "0.1.1",
+  "format": "vst2",
+  "kind": "effect",
+  "uid": "Gldz",
+  "numInputs": 2,
+  "numOutputs": 2,
+  "category": "Effect",
+  "shortName": "GOLDZ",
+  "knobs": [
+    {
+      "parameter": 1,
+      "label": "Gain"
+    },
+    {
+      "parameter": 2,
+      "label": "Treble"
+    },
+    {
+      "parameter": 3,
+      "label": "Output"
+    }
+  ],
+  "shiftKnobs": [
+    {
+      "parameter": 9,
+      "label": "Voice"
+    },
+    {
+      "parameter": 7,
+      "label": "Clip"
+    },
+    {
+      "parameter": 8,
+      "label": "Bass"
+    }
+  ],
+  "file32": "VST/goldz-arm32.so",
+  "file64": "VST/goldz-arm64.so",
+  "description": "A transparent overdrive in the style of the famous gold overdrive pedal: a dual-gang GAIN that fades a clean path out as the clipped path comes in, an active TREBLE, OUTPUT with lots of boost in hand, germanium diode clipping and an 18 V headroom, 2x oversampled. Ours: a Hump voice (the classic mid-hump screamer), Germanium / Silicon / LED diodes, bass, tight, mix, a 9 V starved headroom, a clean blend trim and a BENT page of circuit bends.",
+  "author": "GreasyCratez",
+  "url": "",
+  "license": "MIT"
+}

@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "goldz",
+  "kind": "effect",
+  "style": "distortion",
+  "family": "Drive",
+  "tags": ["overdrive", "transparent", "boost", "mid-hump", "germanium", "pedal-style", "circuit-bent"],
+  "clap": ["audio-effect", "distortion", "stereo"],
+  "vst3": "Fx|Distortion"
+}

@@ -7,7 +7,7 @@ active TREBLE; OUTPUT with plenty of boost in hand; germanium-diode clipping, 2x
 a second **Hump** voice (the classic mid-hump screamer), Germanium / Silicon / LED clipping, Bass, Tight, Mix, a 9 V
 starved headroom, a clean blend trim and a BENT page of circuit bends.
 
-- uid `Gldz`, version 0.1.1, effect (stereo in / stereo out), BENT rev GC-71 (verdigris board, a rocking horse with a
+- uid `Gldz`, version 0.1.2, effect (stereo in / stereo out), BENT rev GC-71 (verdigris board, a rocking horse with a
   crate on its back in the copper).
 - Needs MPC OS 3.10.1 or later with External Plugin Support on (Preferences > Enhancements (Beta)). On the MPC Sample it
   runs as Knob FX (see below). Effects only: there is no MIDI in or out.
@@ -123,6 +123,7 @@ Ave (OFL) and DejaVu Serif (Bitstream Vera licence, tools/fonts/LICENSE_DEJAVU) 
 
 ## Changes
 
+* **0.1.2** (2026-12-12): Picking a preset in the MPC's PRESET menu now moves the knobs on the screen to the preset's values. Before, the sound changed but the knobs kept showing the old settings. Sound and parameters unchanged.
 * **0.1.1** (2026-12-10): Skin only. The pedal redrawn from the photo (casting, knobs, footswitch, print, engraving);
   the page set on one top and bottom line with even gutters; on BENT the "bent" tag and the blue wire no longer cover
   the D1 / D2 labels. No parameter, Q-Link or sound change.

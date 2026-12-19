@@ -1,5 +1,7 @@
 # Goldz
 
+![Goldz](docs/screenshots/goldz.png)
+
 A transparent overdrive for Akai MPC standalones, modelled on the famous gold overdrive pedal (a GreasyCratez
 recreation: our own code and our own face, no brand, logo or text of the original anywhere in the plugin). A dual-gang
 GAIN fades a clean path out as the clipped path comes in, so low settings are a clean boost with a little edge; an

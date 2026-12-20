@@ -134,7 +134,7 @@ private:
         i.name = "Goldz";
         i.vendor = "GreasyCratez";
         i.uniqueId = MPC_FOURCC('G', 'l', 'd', 'z');   // == "uid" in plugin.json
-        i.version = 1020;
+        i.version = 1030;
         i.isInstrument = false;
         i.numInputs = 2;
         i.numOutputs = 2;

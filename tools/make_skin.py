@@ -76,7 +76,6 @@ INK = (52, 30, 16)                # the serif print and the engraving: one ink f
 RUBBER = (36, 33, 30)
 LED_RED = (255, 40, 28)
 LED_UNLIT = (92, 14, 12)
-BG_TOP, BG_BOT = (44, 42, 40), (16, 15, 14)
 DECK = (19, 17, 15)
 ACC = (232, 188, 112)             # the deck's accent (the pedal's gold, as light)
 PRINT_W = (242, 236, 226)
@@ -100,26 +99,36 @@ KNOB_R = 27                       # cap radius, px
 KSTRIP = 88                       # face knob film strip size
 KCY = 27                          # the centre of the cap's top disc inside its strip (from the top)
 KNOB_C = {"Gain": T(212, 88), "Treble": T(478, 88), "Output": T(744, 88)}
+# 0.1.4: the pedal lies on the butcher-block desk. It is still drawn at the size above, on its own layer, and laid down at
+# 95 % (Q() is where a point of that drawing ends up on the page).
+PED_S, PED_X, PED_Y = 0.95, 16, 17
+FACE_S = 84                       # the face knob's film strip cell on the page (the 88 px strip at 95 %)
+FS_HIT = 92
+
+
+def Q(pt):
+    return (PED_X + pt[0] * PED_S, PED_Y + pt[1] * PED_S)
 LED_C = (53.0, 97.0)
 FS_C = T(620, 432)                # footswitch: the centre of its washer on the face
 LABEL_Y = 94
 
-# the page: 12 px side margins, the left column (pedal over THE HUMP) and the deck share one top and one bottom line
-PAGE_T, PAGE_B = 8, 620
-HUMP_BOX = (12, 310, 414, PAGE_B - 310)    # x, y, w, h of the panel
-HUMP_DISP = (28, 360, 382, 180)
-DX0, DX1 = 438, 1270
-COL_CX = (536, 702, 868)          # Q-Link frames 152 wide, 14 px apart and 14 px from the deck's edge and its divider
-ROW_CY = (116, 248, 380, 512)
-DKNOB = 72
+# the page: MARGIN of desk all round, the left column (pedal over THE HUMP) and the deck share one bottom line
+MARGIN = 26                       # wood showing round the panels
+PAGE_T, PAGE_B = MARGIN, HT - MARGIN
+HUMP_BOX = (MARGIN, 312, 396, PAGE_B - 312)    # x, y, w, h of the panel
+HUMP_DISP = (42, 358, 364, 168)
+DX0, DX1 = 444, W - MARGIN
+COL_CX = (538, 696, 854)          # Q-Link frames 148 wide, 10 px apart
+ROW_CY = (126, 250, 374, 498)
+DKNOB = 68
 NAME_DY = 13
 PILL_DY = 26
 VAL_H = 22
-CELL_W = 140
+CELL_W = 136
 QGAP = 6                          # a Q-Link frame stands this far off its cells
-CARD_X0, CARD_X1 = 964, 1258
-SPLIT_DISP = (978, 58, 266, 190)
-KEY_BOX = (976, 470, 270, 112)
+CARD_X0, CARD_X1 = 948, 1242
+SPLIT_DISP = (962, 68, 266, 190)
+KEY_BOX = (960, 446, 270, 112)
 
 
 def font(path, size):
@@ -940,9 +949,6 @@ def draw_pedal(im):
 
     out = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     union = ImageChops.lighter(plate_m, base_m)
-    shw = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-    shw.putalpha(ImageChops.offset(union, 4 * SSP, 7 * SSP).filter(ImageFilter.GaussianBlur(5 * SSP)).point(lambda v_: int(v_ * 0.72)))
-    out.alpha_composite(shw)
     out.paste(Image.fromarray(np.clip(base_c, 0, 255).astype(np.uint8), "RGB").convert("RGBA"), (0, 0), base_m)
     out.paste(Image.fromarray(np.clip(top_c, 0, 255).astype(np.uint8), "RGB").convert("RGBA"), (0, 0), plate_m)
     out = out.resize((wd, hd), Image.LANCZOS)
@@ -984,12 +990,20 @@ DECK_NAMES = {"Gain": "GAIN", "Treble": "TREBLE", "Output": "OUTPUT", "Blend": "
               "Bass": "BASS", "Tight": "TIGHT", "Mix": "MIX", "Level": "LEVEL"}
 
 
+def lay_shadow(im, a, x, y):
+    """A thing lying on the desk: a tight contact shadow and a wider soft one, thrown right and down (key light up left)."""
+    for dx, dy, blur, alpha in ((2, 3, 2.5, 150), (7, 10, 13, 115)):
+        sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
+        sh.paste((18, 10, 4, alpha), (x + dx, y + dy), a)
+        im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(blur)))
+
+
 def framed_panel(im, box, seed):
     """A dark panel in a gold frame (the pedal's own paint): the deck and THE HUMP use it."""
     x0, y0, w, h = box
-    sh = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    ImageDraw.Draw(sh).rounded_rectangle([x0 + 3, y0 + 4, x0 + w + 3, y0 + h + 4], radius=18, fill=(0, 0, 0, 160))
-    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
+    a = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(a).rounded_rectangle([0, 0, w - 1, h - 1], radius=18, fill=255)
+    lay_shadow(im, a, x0, y0)
     frame = gold_texture(w, h, seed)
     fm = Image.new("L", frame.size, 0)
     ImageDraw.Draw(fm).rounded_rectangle([0, 0, w - 1, h - 1], radius=18, fill=255)
@@ -1010,30 +1024,30 @@ def framed_panel(im, box, seed):
 def draw_deck(im):
     framed_panel(im, (DX0, PAGE_T, DX1 - DX0, PAGE_B - PAGE_T), 11)
     d = ImageDraw.Draw(im, "RGBA")
-    tracked(d, (DX0 + 26, 32), "GOLD DECK", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0, anchor="lm")
-    tracked(d, (CARD_X0 - 16, 32), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(ACC), track=2.0, anchor="rm")
-    d.line([(DX0 + 26, 45), (CARD_X0 - 16, 45)], fill=rgba(PRINT_W, 90), width=1)
+    tracked(d, (DX0 + 26, PAGE_T + 22), "GOLD DECK", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0, anchor="lm")
+    tracked(d, (CARD_X0 - 16, PAGE_T + 22), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(ACC), track=2.0, anchor="rm")
+    d.line([(DX0 + 26, PAGE_T + 34), (CARD_X0 - 16, PAGE_T + 34)], fill=rgba(PRINT_W, 90), width=1)
     for (title, params), cx in zip(DECK_COLS, COL_CX):
-        tracked(d, (cx, 60), title, font(FONT_SEMI, 15), rgba(ACC), track=2.4)
+        tracked(d, (cx, PAGE_T + 48), title, font(FONT_SEMI, 15), rgba(ACC), track=2.4)
         for r, p in enumerate(params):
             if p in DECK_NAMES:
                 tracked(d, (cx, ROW_CY[r] + DKNOB // 2 + NAME_DY), DECK_NAMES[p], font(FONT_SEMI, 17), rgba(PRINT_W), track=1.2)
     # THE SPLIT
-    d.line([(CARD_X0 - 6, 24), (CARD_X0 - 6, 604)], fill=rgba(PRINT_W, 50), width=1)
-    tracked(d, ((CARD_X0 + CARD_X1) / 2, 32), "THE SPLIT", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0)
+    d.line([(CARD_X0 - 6, PAGE_T + 16), (CARD_X0 - 6, PAGE_B - 16)], fill=rgba(PRINT_W, 50), width=1)
+    tracked(d, ((CARD_X0 + CARD_X1) / 2, PAGE_T + 22), "THE SPLIT", font(FONT_SEMI, 17), rgba(PRINT_W), track=3.0)
     x, y, w, h = SPLIT_DISP
     d.rounded_rectangle([x - 4, y - 4, x + w + 4, y + h + 4], radius=8, fill=(6, 6, 5, 255), outline=(70, 62, 52, 255), width=1)
     leg = font(FONT_MED, 15)
     for k, (t, col) in enumerate((("CLEAN PATH", CLEAN_COL), ("CLIPPED PATH", DIRTY_COL))):
-        lx, ly = CARD_X0 + 14 + k * 140, 288
+        lx, ly = CARD_X0 + 14 + k * 140, 284
         d.rounded_rectangle([lx, ly - 7, lx + 14, ly + 7], radius=3, fill=rgba(col))
         d.text((lx + 22, ly - 10), t, font=leg, fill=rgba(PRINT_W, 220))
-    d.text((CARD_X0 + 14, 318), "GAIN fades the clean path out", font=leg, fill=rgba(PRINT_W, 170))
-    d.text((CARD_X0 + 14, 340), "as the clipped path comes in", font=leg, fill=rgba(PRINT_W, 170))
-    d.text((CARD_X0 + 14, 372), "HUMP voice: one stage, the clip in its feedback", font=leg, fill=rgba(PRINT_W, 170))
-    d.line([(CARD_X0 + 10, 430), (CARD_X1 - 4, 430)], fill=rgba(PRINT_W, 40), width=1)
-    tracked(d, ((CARD_X0 + CARD_X1) / 2, 450), "FOOTSWITCH", font(FONT_SEMI, 15), rgba(ACC), track=2.4)
-    tracked(d, ((CARD_X0 + CARD_X1) / 2, 598), "THE PEDAL'S LAMP FOLLOWS THIS KEY", font(FONT_MED, 15), rgba(ACC, 200), track=0.8)
+    d.text((CARD_X0 + 14, 300), "GAIN fades the clean path out", font=leg, fill=rgba(PRINT_W, 170))
+    d.text((CARD_X0 + 14, 322), "as the clipped path comes in", font=leg, fill=rgba(PRINT_W, 170))
+    d.text((CARD_X0 + 14, 354), "HUMP voice: one stage, the clip in its feedback", font=leg, fill=rgba(PRINT_W, 170))
+    d.line([(CARD_X0 + 10, 408), (CARD_X1 - 4, 408)], fill=rgba(PRINT_W, 40), width=1)
+    tracked(d, ((CARD_X0 + CARD_X1) / 2, 428), "FOOTSWITCH", font(FONT_SEMI, 15), rgba(ACC), track=2.4)
+    tracked(d, ((CARD_X0 + CARD_X1) / 2, 576), "THE PEDAL'S LAMP FOLLOWS THIS KEY", font(FONT_MED, 15), rgba(ACC, 200), track=0.8)
     # THE HUMP
     framed_panel(im, HUMP_BOX, 23)
     d = ImageDraw.Draw(im, "RGBA")
@@ -1042,11 +1056,11 @@ def draw_deck(im):
     tracked(d, (hx + hw - 24, hy + 30), "OURS: NOT ON THE PEDAL", font(FONT_MED, 14), rgba(ACC), track=1.6, anchor="rm")
     x, y, w, h = HUMP_DISP
     d.rounded_rectangle([x - 4, y - 4, x + w + 4, y + h + 4], radius=8, fill=(6, 6, 5, 255), outline=(70, 62, 52, 255), width=1)
-    d.rounded_rectangle([hx + 28, hy + 258 - 2, hx + 42, hy + 258 + 12], radius=3, fill=rgba(DIRTY_COL))
-    d.text((hx + 48, hy + 252), "CLIPPED PATH", font=leg, fill=rgba(PRINT_W, 220))
-    d.rounded_rectangle([hx + 168, hy + 258 - 2, hx + 182, hy + 258 + 12], radius=3, fill=rgba(CLEAN_COL))
-    d.text((hx + 188, hy + 252), "WHAT YOU HEAR", font=leg, fill=rgba(PRINT_W, 220))
-    d.text((hx + 28, hy + 276), "turn TREBLE (Gold) or TONE (Hump) to move the curve", font=font(FONT_MED, 14), fill=rgba(PRINT_W, 150))
+    d.rounded_rectangle([hx + 28, hy + 234 - 2, hx + 42, hy + 234 + 12], radius=3, fill=rgba(DIRTY_COL))
+    d.text((hx + 48, hy + 228), "CLIPPED PATH", font=leg, fill=rgba(PRINT_W, 220))
+    d.rounded_rectangle([hx + 168, hy + 234 - 2, hx + 182, hy + 234 + 12], radius=3, fill=rgba(CLEAN_COL))
+    d.text((hx + 188, hy + 228), "WHAT YOU HEAR", font=leg, fill=rgba(PRINT_W, 220))
+    d.text((hx + 28, hy + 251), "turn TREBLE (Gold) or TONE (Hump) to move the curve", font=font(FONT_MED, 14), fill=rgba(PRINT_W, 150))
 
 
 # --- the response picture: one film strip per voice --------------------------------------------------------------------
@@ -1254,12 +1268,13 @@ def frames_of(p):
 def face_widgets():
     wg = []
     for p in ("Gain", "Treble", "Output"):
-        c = KNOB_C[p]
-        wg.append(dict(kind="face", param=p, x=int(round(c[0] - KSTRIP / 2)), y=int(round(c[1] - KCY)), size=KSTRIP,
+        c = Q(KNOB_C[p])
+        wg.append(dict(kind="face", param=p, x=int(round(c[0] - FACE_S / 2)), y=int(round(c[1] - KCY * FACE_S / KSTRIP)), size=FACE_S,
                        strip="face_gain.png" if p == "Gain" else "face_knob.png", frames=127))
     ls = 24
-    wg.append(dict(kind="led", param="Engage", x=int(LED_C[0] - ls / 2), y=int(LED_C[1] - ls / 2), size=ls, strip="led_lamp.png", frames=2))
-    wg.append(dict(kind="button", param="Engage", x=int(FS_C[0] - 48), y=int(FS_C[1] - 68), w=96, h=96, on="fs_btn.png", off="fs_btn.png"))
+    lc, fc = Q(LED_C), Q(FS_C)
+    wg.append(dict(kind="led", param="Engage", x=int(round(lc[0] - ls / 2)), y=int(round(lc[1] - ls / 2)), size=ls, strip="led_lamp.png", frames=2))
+    wg.append(dict(kind="button", param="Engage", x=int(round(fc[0] - FS_HIT / 2)), y=int(round(fc[1] - 68 * PED_S)), w=FS_HIT, h=FS_HIT, on="fs_btn.png", off="fs_btn.png"))
     return wg
 
 
@@ -1351,7 +1366,7 @@ def build_tui(widgets, defs_extra):
     bdefs, bchildren, brects = bent_board.tui_page(bent_spec.SPEC, H)
     defs.extend(bdefs.items())
     tabs = [obj(("version", 1), ("tabName", "PEDAL"), ("fnKeyIndex", 0), ("fnKeySubIndex", 0),
-                ("componentDefinition", component_definition([], ch, "ff101214", bg_image="bg_pedal.png")),
+                ("componentDefinition", component_definition([], ch, "ff5e4330", bg_image="bg_pedal.png")),
                 ("qlinkBoundsData", pedal_qrects())),
             obj(("version", 1), ("tabName", "BENT"), ("fnKeyIndex", 1), ("fnKeySubIndex", 0),
                 ("componentDefinition", component_definition([], bchildren, "ff101214", bg_image="bg_bent.png")),
@@ -1454,9 +1469,16 @@ def check_params(params_json):
 
 
 def draw_pedal_tab():
-    im = Image.new("RGBA", (W, HT), BG_BOT + (255,))
-    im.alpha_composite(linear(W, HT, BG_TOP, BG_BOT, 90).convert("RGBA"))
-    draw_pedal(im)
+    """Desk, then the pedal with its shadows, then the deck and THE HUMP with theirs (so the pedal's shadow stays in the
+    gap and never dims the panels' print)."""
+    im = Image.open(os.path.join(HERE, "chassis", "desk.png")).convert("RGBA")
+    if im.size != (W, HT):
+        raise ValueError("tools/chassis/desk.png must be %dx%d" % (W, HT))
+    ped = blank(W, HT)
+    draw_pedal(ped)
+    ped = ped.resize((int(round(W * PED_S)), int(round(HT * PED_S))), Image.LANCZOS)
+    lay_shadow(im, ped.getchannel("A"), PED_X, PED_Y)
+    im.alpha_composite(ped, (PED_X, PED_Y))
     draw_deck(im)
     return im
 
@@ -1480,10 +1502,10 @@ def main():
         assets[name] = im
         im.save(os.path.join(a.out, name), optimize=True)
 
-    save("face_gain.png", face_knob_strip(127, -150, 300, True))
-    save("face_knob.png", face_knob_strip(127, -150, 300, False))
+    for name, dual in (("face_gain.png", True), ("face_knob.png", False)):
+        save(name, face_knob_strip(127, -150, 300, dual).resize((FACE_S, FACE_S * 127), Image.LANCZOS))
     save("led_lamp.png", led_strip(24, [None, LED_RED]))
-    save("fs_btn.png", blank(96, 96))
+    save("fs_btn.png", blank(FS_HIT, FS_HIT))
     r = DKNOB // 2 - 6
     for fr in sorted({wd["frames"] for wd in deck_widgets() if wd["kind"] == "knob"}):
         if fr == 127:
